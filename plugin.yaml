@@ -1,6 +1,7 @@
 name: carabiner
 version: "0.1.0"
-description: Honcho-backed Hermes sidecar for connecting specialist agents through collaboration memory.
+description: "Honcho-backed Hermes sidecar for connecting specialist agents through collaboration memory. / Sidecar Hermes dùng Honcho để kết nối các agent chuyên gia qua bộ nhớ cộng tác."
+author: "Nguyễn Thanh An <thanhan92f1@gmail.com> (HiTechCloud.VN)"
 kind: standalone
 provides_tools:
   - carabiner_record_feedback

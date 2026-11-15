@@ -1,8 +1,6 @@
-"""Honcho-backed sidecar memory for Hermes specialist-carabiners.
+"""Bộ nhớ phụ Honcho cho các carabiner chuyên gia của Hermes, không đăng ký làm memory provider.
 
-This plugin intentionally does not register as a Hermes memory provider. It is a
-normal tool plugin so Hindsight can remain the active semantic memory backend
-while Honcho stores scoped peer-to-peer collaboration feedback for handoffs, QA, reviews, and specialist-agent coordination.
+Honcho-backed sidecar memory for Hermes specialist-carabiners; intentionally not a Hermes memory provider.
 """
 
 from __future__ import annotations
@@ -35,7 +33,10 @@ Transport = Callable[[str, str, dict[str, Any] | None, dict[str, Any] | None], A
 # ---------------------------------------------------------------------------
 
 def normalize_peer_id(value: str | None) -> str:
-    """Convert human-ish agent names into stable Honcho resource IDs."""
+    """Chuẩn hóa tên agent thành ID tài nguyên Honcho ổn định.
+
+    Normalize human-ish agent names into stable Honcho resource IDs.
+    """
     raw = (value or "").strip().lower()
     raw = raw.replace(":", "-").replace("_", "-")
     raw = re.sub(r"[^a-z0-9.-]+", "-", raw)
@@ -44,6 +45,10 @@ def normalize_peer_id(value: str | None) -> str:
 
 
 def normalize_resource_id(value: str | None, *, fallback: str = "work-unspecified") -> str:
+    """Chuẩn hóa chuỗi tùy ý thành ID tài nguyên Honcho an toàn.
+
+    Normalize an arbitrary string into a Honcho-safe resource ID.
+    """
     raw = (value or "").strip().lower()
     raw = raw.replace(":", "-").replace("_", "-").replace("/", "-")
     raw = re.sub(r"[^a-z0-9.-]+", "-", raw)
@@ -84,7 +89,10 @@ def build_feedback_message(
     confidence: float | int | None = None,
     severity: str | None = None,
 ) -> dict[str, Any]:
-    """Build a Honcho message for critique of observable work behavior."""
+    """Xây dựng thông điệp Honcho cho nhận xét về hành vi làm việc quan sát được.
+
+    Build a Honcho message for critique of observable work behavior.
+    """
     observer_id = normalize_peer_id(observer)
     subject_id = normalize_peer_id(subject)
     confidence_value = 0.65 if confidence is None else float(confidence)
@@ -126,6 +134,10 @@ def build_feedback_message(
 
 
 def build_episode_message(args: dict[str, Any]) -> dict[str, Any]:
+    """Xây dựng thông điệp Honcho cho một tập cộng tác ngắn gọn.
+
+    Build a Honcho message for one compact collaboration episode.
+    """
     actor_id = normalize_peer_id(args.get("actor") or args.get("agent") or args.get("observer"))
     participants = [normalize_peer_id(p) for p in args.get("participants", []) if p]
     content = (
@@ -165,6 +177,10 @@ def build_handoff_query(
     task_type: str | None = None,
     artifact_type: str | None = None,
 ) -> str:
+    """Xây dựng câu truy vấn lấy ngữ cảnh cộng tác cho bước bàn giao.
+
+    Build a collaboration-context retrieval query for handoff prep.
+    """
     return (
         "Retrieve operational collaboration expectations for handoff prep: "
         f"from {normalize_peer_id(from_agent)} to {normalize_peer_id(to_agent)}; "
@@ -203,6 +219,11 @@ def _format_search_hits(results: Any, *, limit: int = 5) -> str:
 
 @dataclass
 class CarabinerConfig:
+    """Cấu hình plugin Carabiner từ env và khối cấu hình Hermes.
+
+    Carabiner plugin config resolved from env vars and the Hermes config block.
+    """
+
     base_url: str = DEFAULT_BASE_URL
     api_key: str = ""
     workspace: str = DEFAULT_WORKSPACE
@@ -250,6 +271,10 @@ def _default_telemetry_log_dir() -> Path:
 
 
 def load_carabiner_config() -> CarabinerConfig:
+    """Nạp cấu hình Carabiner từ biến môi trường và cấu hình Hermes.
+
+    Load Carabiner config from env vars and Hermes config.
+    """
     cfg: dict[str, Any] = {}
     try:
         from hermes_cli.config import load_config
@@ -336,11 +361,9 @@ def _telemetry_value(value: Any, *, limit: int = 160) -> Any:
 
 
 def record_telemetry(event: str, *, cfg: CarabinerConfig | None = None, **fields: Any) -> None:
-    """Append one compact JSONL event locally. Never raise into the agent loop.
+    """Ghi một sự kiện JSONL gọn vào log cục bộ; không bao giờ làm hỏng vòng lặp agent.
 
-    This intentionally logs only operational metadata: tool, peers, scope,
-    status, counts, source, latency, and error class/message snippets. It does
-    not store raw feedback, retrieved context, Honcho auth, or full payloads.
+    Append one compact JSONL event locally, never raising into the agent loop (metadata only).
     """
     try:
         cfg = cfg or load_carabiner_config()
@@ -400,6 +423,11 @@ def _recent_telemetry_events(cfg: CarabinerConfig, *, limit: int = 10) -> list[d
 
 
 class CarabinerHonchoClient:
+    """Client HTTP tối thiểu cho Honcho v3 public API.
+
+    Minimal HTTP client for the Honcho v3 public API.
+    """
+
     def __init__(
         self,
         *,
@@ -417,6 +445,10 @@ class CarabinerHonchoClient:
 
     @classmethod
     def from_config(cls, config: CarabinerConfig | None = None) -> "CarabinerHonchoClient":
+        """Tạo client từ cấu hình Carabiner hiện tại.
+
+        Create a client from the current Carabiner config.
+        """
         config = config or load_carabiner_config()
         return cls(
             base_url=config.base_url,
@@ -432,6 +464,10 @@ class CarabinerHonchoClient:
         body: dict[str, Any] | None = None,
         query: dict[str, Any] | None = None,
     ) -> Any:
+        """Gọi một endpoint HTTP của Honcho và trả về JSON đã giải mã.
+
+        Call one Honcho HTTP endpoint and return decoded JSON.
+        """
         if self._transport is not None:
             return self._transport(method, path, body, query)
         if not self.api_key:
@@ -461,12 +497,24 @@ class CarabinerHonchoClient:
             raise RuntimeError(f"Honcho request failed: {e}") from e
 
     def ensure_workspace(self) -> Any:
+        """Đảm bảo workspace Honcho tồn tại (tạo nếu thiếu).
+
+        Ensure the Honcho workspace exists (create if missing).
+        """
         return self.request("POST", "/v3/workspaces", {"id": self.workspace})
 
     def ensure_peer(self, peer_id: str) -> Any:
+        """Đảm bảo peer Honcho tồn tại (tạo nếu thiếu).
+
+        Ensure the Honcho peer exists (create if missing).
+        """
         return self.request("POST", f"/v3/workspaces/{self.workspace}/peers", {"id": normalize_peer_id(peer_id)})
 
     def ensure_session(self, session_id: str, peers: list[str]) -> Any:
+        """Đảm bảo phiên Honcho tồn tại với danh sách peer đã cho.
+
+        Ensure the Honcho session exists with the given peers.
+        """
         peer_cfg = {normalize_peer_id(p): {"observe_me": True, "observe_others": True} for p in peers if p}
         return self.request(
             "POST",
@@ -475,6 +523,10 @@ class CarabinerHonchoClient:
         )
 
     def create_messages(self, session_id: str, messages: list[dict[str, Any]]) -> Any:
+        """Tạo các thông điệp trong một phiên Honcho.
+
+        Create messages in a Honcho session.
+        """
         return self.request(
             "POST",
             f"/v3/workspaces/{self.workspace}/sessions/{normalize_resource_id(session_id)}/messages",
@@ -490,6 +542,10 @@ class CarabinerHonchoClient:
         session_id: str | None = None,
         max_conclusions: int = 10,
     ) -> str:
+        """Lấy biểu diễn directional của observer về target từ Honcho.
+
+        Get the observer's directional representation of the target from Honcho.
+        """
         body = {
             "target": normalize_peer_id(target),
             "search_query": search_query,
@@ -507,6 +563,10 @@ class CarabinerHonchoClient:
         return ""
 
     def search_workspace(self, query: str, *, limit: int = 10) -> Any:
+        """Tìm kiếm thô trong workspace Honcho.
+
+        Run a raw search across the Honcho workspace.
+        """
         return self.request(
             "POST",
             f"/v3/workspaces/{self.workspace}/search",
@@ -536,6 +596,10 @@ def _client_or_default(client: CarabinerHonchoClient | None = None) -> Carabiner
 
 
 def tool_record_feedback(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
+    """Ghi phản hồi peer có bằng chứng về hành vi làm việc quan sát được vào Honcho.
+
+    Record evidence-backed peer feedback about observable work behavior into Honcho.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -609,6 +673,10 @@ def tool_record_feedback(args: dict[str, Any], *, client: CarabinerHonchoClient 
 
 
 def tool_record_episode(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
+    """Ghi một tập cộng tác ngắn gọn vào Honcho.
+
+    Record one compact collaboration episode into Honcho.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -666,6 +734,10 @@ def tool_record_episode(args: dict[str, Any], *, client: CarabinerHonchoClient |
 
 
 def tool_handoff_context(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
+    """Lấy ngữ cảnh quan hệ theo phạm vi trước khi một agent bàn giao công việc.
+
+    Retrieve scoped relationship context before one agent hands work to another.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -758,6 +830,10 @@ def tool_handoff_context(args: dict[str, Any], *, client: CarabinerHonchoClient 
 
 
 def tool_context(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
+    """Lấy ngữ cảnh quan hệ cho cặp peer observer/target.
+
+    Retrieve relationship context for an observer/target peer pair.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -822,6 +898,10 @@ def tool_context(args: dict[str, Any], *, client: CarabinerHonchoClient | None =
 
 
 def tool_audit(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
+    """Tìm kiếm/kiểm toán thô các bản ghi trí nhớ quan hệ trong Honcho.
+
+    Search/audit raw relationship-memory records in Honcho.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -946,7 +1026,10 @@ def _save_kanban_cursor(cursor_file: str | Path, key: str, value: int) -> None:
 
 
 def fetch_kanban_task_events(db_path: str | Path, *, since_id: int, limit: int = 200) -> list[dict[str, Any]]:
-    """Fetch Hermes Kanban task_events rows plus best-effort task/run context."""
+    """Lấy các dòng task_events của Kanban Hermes kèm ngữ cảnh task/run tốt nhất có thể.
+
+    Fetch Hermes Kanban task_events rows plus best-effort task/run context.
+    """
     db = Path(db_path).expanduser()
     if not db.exists():
         raise FileNotFoundError(f"Kanban DB not found: {db}")
@@ -1019,7 +1102,10 @@ def _kanban_event_participants(event: dict[str, Any], actor: str) -> list[str]:
 
 
 def build_kanban_episode_args(event: dict[str, Any], cfg: CarabinerConfig, *, board: str) -> dict[str, Any] | None:
-    """Project one task_events row into a compact Carabiner collaboration episode."""
+    """Chiếu một dòng task_events thành một tập cộng tác Carabiner gọn.
+
+    Project one task_events row into a compact Carabiner collaboration episode.
+    """
     kind = str(event.get("kind") or "").strip()
     if not kind or kind not in _KANBAN_EVENT_KINDS:
         return None
@@ -1079,6 +1165,10 @@ def poll_kanban_task_events(
     limit: int | None = None,
     update_cursor: bool = True,
 ) -> dict[str, Any]:
+    """Poll task_events Kanban, ghi các tập cộng tác, rồi tiến con trỏ.
+
+    Poll Kanban task_events, record collaboration episodes, then advance the cursor.
+    """
     cfg = cfg or load_carabiner_config()
     if not cfg.enabled:
         return {"success": False, "error": "carabiner is disabled"}
@@ -1135,7 +1225,10 @@ def poll_kanban_task_events(
 
 
 def tool_poll_kanban_events(args: dict[str, Any], *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
-    """Poll durable Hermes Kanban task_events and record Carabiner episodes."""
+    """Poll các dòng task_events bền của Kanban Hermes và ghi các tập Carabiner.
+
+    Poll durable Hermes Kanban task_events and record Carabiner episodes.
+    """
     start = time.perf_counter()
     injected_client = client is not None
     try:
@@ -1179,7 +1272,10 @@ def tool_poll_kanban_events(args: dict[str, Any], *, client: CarabinerHonchoClie
 
 
 def tool_status(args: dict[str, Any] | None = None, *, client: CarabinerHonchoClient | None = None, **_: Any) -> str:
-    """Return compact Carabiner health/config/telemetry state without exposing secrets."""
+    """Trả về trạng thái cấu hình/sức khỏe/telemetry gọn của Carabiner, không lộ bí mật.
+
+    Return compact Carabiner health/config/telemetry state without exposing secrets.
+    """
     args = args or {}
     start = time.perf_counter()
     try:
@@ -1366,6 +1462,10 @@ def _requirements_ok() -> bool:
 
 
 def register(ctx) -> None:
+    """Đăng ký các công cụ Carabiner với Hermes.
+
+    Register the Carabiner tools with Hermes.
+    """
     ctx.register_tool(
         name="carabiner_record_feedback",
         toolset=TOOLSET,

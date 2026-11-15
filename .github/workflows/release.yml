@@ -1,0 +1,57 @@
+name: Release
+
+# Song ngữ: Phát hành GitHub Release khi đẩy tag v* (CI đóng gói, không build cục bộ) /
+# Publish a GitHub Release when a v* tag is pushed (built by CI, not locally).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Phát hành / Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài Python / Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Cài phụ thuộc kiểm thử / Install test dependencies
+        run: python -m pip install --quiet pytest pyyaml
+
+      - name: Kiểm tra trước khi phát hành / Pre-release checks
+        run: |
+          python -m pytest -q
+          python - <<'PY'
+          import sys
+          try:
+              import yaml
+          except ImportError:
+              import subprocess
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "pyyaml", "-q"])
+              import yaml
+          data = yaml.safe_load(open("plugin.yaml", encoding="utf-8"))
+          tag = "${GITHUB_REF_NAME}".lstrip("v")
+          print(f"tag={tag} plugin.yaml version={data.get('version')}")
+          if tag != str(data.get("version")):
+              sys.exit(f"::error::Tag v{tag} != plugin.yaml version {data.get('version')}")
+          PY
+
+      - name: Đóng gói Python package / Build Python package
+        run: |
+          python -m pip install --quiet build
+          python -m build
+
+      - name: Tạo GitHub Release / Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: hermes-plugin-carabiner ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*

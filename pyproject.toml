@@ -5,7 +5,16 @@ description = "Honcho-backed Hermes plugin for specialist-agent collaboration me
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name = "Donovan Yohan"}]
+authors = [{ name = "Nguyễn Thanh An", email = "thanhan92f1@gmail.com" }]
+
+[project.urls]
+Homepage = "https://github.com/hitechcloudvn/hermes-plugin-carabiner"
+Repository = "https://github.com/hitechcloudvn/hermes-plugin-carabiner"
+Issues = "https://github.com/hitechcloudvn/hermes-plugin-carabiner/issues"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
